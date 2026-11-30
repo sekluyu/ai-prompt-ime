@@ -2,7 +2,7 @@
 
 输入中文拼音，选出英文提示词，直接填进 ComfyUI、Stable Diffusion WebUI 或其他绘图软件。基于 Windows 小狼毫（Rime），词库离线运行，不需要 API Key，也不用开翻译网页。
 
-**当前版本：[v0.2.12](https://github.com/sekluyu/ai-prompt-ime/releases/tag/v0.2.12)** · 收录 **279,161 条拼音映射**。一个英文词可以有多个中文入口，这个数字不是独立词汇数量，也不代表所有常用词都已覆盖。
+**当前版本：[v0.2.13](https://github.com/sekluyu/ai-prompt-ime/releases/tag/v0.2.13)** · 收录 **286,012 条拼音映射**。一个英文词可以有多个中文入口，这个数字不是独立词汇数量，也不代表所有常用词都已覆盖。
 
 ## 下载和安装
 
@@ -10,9 +10,9 @@
 
 | 下载 | 说明 |
 |---|---|
-| [独立安装器](https://github.com/sekluyu/ai-prompt-ime/releases/download/v0.2.12/ai-prompt-ime-0.2.12-setup.exe) | 下载后直接运行，不需要 Python、Go 或 .NET |
-| [ZIP 安装包](https://github.com/sekluyu/ai-prompt-ime/releases/download/v0.2.12/ai-prompt-ime-0.2.12.zip) | 包含相同安装器、词库和使用说明 |
-| [校验文件](https://github.com/sekluyu/ai-prompt-ime/releases/download/v0.2.12/SHA256SUMS.txt) | 用于核对下载文件的 SHA-256 |
+| [独立安装器](https://github.com/sekluyu/ai-prompt-ime/releases/download/v0.2.13/ai-prompt-ime-0.2.13-setup.exe) | 下载后直接运行，不需要 Python、Go 或 .NET |
+| [ZIP 安装包](https://github.com/sekluyu/ai-prompt-ime/releases/download/v0.2.13/ai-prompt-ime-0.2.13.zip) | 包含相同安装器、词库和使用说明 |
+| [校验文件](https://github.com/sekluyu/ai-prompt-ime/releases/download/v0.2.13/SHA256SUMS.txt) | 用于核对下载文件的 SHA-256 |
 
 1. 运行安装器。安装前会备份需要替换的文件，不创建桌面快捷方式。
 2. 右键小狼毫托盘图标，点击“重新部署”。
@@ -37,6 +37,11 @@
 空格选第一项，数字键选择其他候选；`=` 翻到下一页，`-` 返回上一页，Esc 取消。默认在每次选词后加英文逗号和空格，**Ctrl＋Alt＋F9 可以开关逗号后的空格**。日常聊天时切回原来的中文方案即可。
 
 中文入口以完整拼音为主，暂不支持任意中文句子翻译。词库中的英文标签、空格短语和中文别名会一起显示，最终输出相同的候选只显示一次。
+
+## 按作品查角色与随机人像
+
+- 输入作品完整拼音，如 `mingrifangzhou` 或 `bilandangan`，按 `=` 翻页，选中角色后上屏对应英文标签。
+- 输入 `suijinanxiang`（随机男像）或 `suijinvxiang`（随机女像），选中后上屏整段英文。人物、发型、穿搭、姿势、场景、光影和镜头由输入法离线组合。
 
 ## 随机皮毛颜色和物种
 

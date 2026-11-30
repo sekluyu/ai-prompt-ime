@@ -6,6 +6,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tools'))
 from ranking import chinese_group,compiled_weights
+from work_characters import load_index, WORK, CHARACTER
 from general_phrases import slang_rows,pose_rows,PREFIX
 from term_repairs import repair_rows, expansion_rows, repair_target_keys
 
@@ -17,7 +18,7 @@ def main():
     previous={lookup(row):row for row in repair_rows(old)};current={lookup(row):row for row in rows}
     assert len(rows)==len(current),'Duplicate final output for one pinyin'
     assert set(previous)<=set(current),'An existing lookup/output was removed'
-    allowed={lookup(row) for row in slang_rows()+pose_rows()+expansion_rows()} | repair_target_keys()
+    allowed={lookup(row) for row in slang_rows()+pose_rows()+expansion_rows()+load_index()} | repair_target_keys()
     assert set(current)-set(previous)==allowed-set(previous),'Unexpected extra lookup'
     for key,row in current.items():
         assert row['role'] in {'primary','alias'} and re.fullmatch('[a-z]+',row['code'])
@@ -30,7 +31,9 @@ def main():
     assert len(native)==len(rows) and native==compiled_weights(rows)
     assert len(set(native.values()))==len(rows) and min(native.values())>0
     by_code=defaultdict(list)
-    for row in rows:by_code[row['code']].append(row)
+    for row in rows:
+        if not row['zh'].endswith((WORK, CHARACTER)):
+            by_code[row['code']].append(row)
     for code,items in by_code.items():
         primaries=[native[(r['tag'],code)] for r in items if r['role']=='primary']
         aliases=[native[(r['tag'],code)] for r in items if r['role']=='alias']
@@ -58,7 +61,7 @@ def main():
     report={'status':'PASS','baseline_ref':'v0.2.3','baseline_rows':len(old),'rows':len(rows),'added_lookup_pairs':sorted([list(key) for key in set(current)-set(previous)]),'prior_lookup_pairs_preserved_after_reviewed_repairs':True,'unrelated_old_heat_preserved':True,'primary_before_alias_for_all_codes':True,'chinese_groups_contiguous_within_tier':True,'native_dictionary_sha256':sha(ROOT/'rime/booru.dict.yaml'),'dictionary_sha256':sha(ROOT/'rime/booru.tsv'),'lua_sha256':sha(ROOT/'rime/lua/booru_filter.lua'),'preview':preview,'scope':'compiled dictionary ordering and data coverage only; native exact-before-prefix behavior uses librime; no Rime session or key events'}
     target=ROOT/'validation/gpt/ranking-slang.json'
     target.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-    print(json.dumps({k:v for k,v in report.items() if k!='preview'},ensure_ascii=False))
+    print(json.dumps({k:v for k,v in report.items() if k not in {'preview','added_lookup_pairs'}},ensure_ascii=False))
     print(json.dumps({'huli_preview':preview['huli'],'slang_heads':{code:preview[code][0] for code in ['bi','piyan','jiba','diao','pigu']}},ensure_ascii=False))
 
 if __name__=='__main__':main()

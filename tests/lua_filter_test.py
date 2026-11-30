@@ -1,5 +1,7 @@
 """Exercise the Lua filter with mock candidates; no Rime session or key events."""
 import ctypes as C
+import csv
+from tempfile import TemporaryDirectory
 import hashlib
 import json
 import os
@@ -177,6 +179,15 @@ for i=1,100 do
   animals[text]=true;ctx.commit_notifier.fn(ctx)
 end
 assert(animals['dragon, '] or animals['wyvern, '] or animals['unicorn, '] or animals['gryphon, '])
+for _,entry in ipairs({
+  {'random male portrait','suijinanxiang','an adult man'},
+  {'random female portrait','suijinvxiang','an adult woman'},
+}) do
+  local text=random_candidate(entry[1],entry[2])
+  assert(text:find(entry[3],1,true) and text:find('The setting is ',1,true) and text:sub(-6)==' lens.')
+  assert(text==random_candidate(entry[1],entry[2]))
+  ctx.commit_notifier.fn(ctx)
+end
 filter.fini(indexed)
 assert(ctx.commit_notifier.disconnected and ctx.update_notifier.disconnected)
 rime_api=old_api
@@ -186,6 +197,7 @@ rime_api=old_api
 rime_api={get_user_data_dir=function()return SOURCE_DIR end}
 local legacy=assert(load(BASELINE_CODE))()
 local previous={engine=indexed.engine}
+rime_api.get_user_data_dir=function()return LEGACY_DIR end
 legacy.init(previous)
 local function unquote(value)
   if value:sub(1,1)=='"' and value:sub(-1)=='"' then
@@ -201,13 +213,21 @@ for line in file:lines() do
     tag=unquote(tag)
     indexed.engine.context.input=code
     local cand={text=tag,start=0,_end=#code}
-    assert(filter.comment(cand,indexed)==legacy.comment(cand,previous),'Exact annotation mismatch: '..code)
+    zh=unquote(zh)
+    local classified=zh:find('〔作品〕',1,true) or zh:find('〔作品角色〕',1,true)
+    local label=filter.comment(cand,indexed)
+    assert(label==(classified and zh or legacy.comment(cand,previous)),'Exact annotation mismatch: '..code)
     count=count+1
     if count%251==0 and #code>1 then
       indexed.engine.context.input=code:sub(1,-2)
       cand._end=#code-1
       cand.comment='~'..code:sub(-1)
-      assert(filter.comment(cand,indexed)==legacy.comment(cand,previous),'Completion mismatch: '..code)
+      local completion,hidden=filter.comment(cand,indexed)
+      if classified then
+        assert(completion==zh and hidden,'Work completion must be hidden: '..code)
+      else
+        assert(completion==legacy.comment(cand,previous),'Completion mismatch: '..code)
+      end
       cand.comment=nil
       indexed.engine.context.input='!'
       cand._end=1
@@ -222,6 +242,14 @@ rime_api=old_api
     path=(ROOT/'rime/lua/booru_filter.lua').as_posix()
     baseline=subprocess.check_output(['git','show','v0.2.6:rime/lua/booru_filter.lua'],cwd=ROOT).decode('utf-8')
     script=('BASELINE_CODE=[====['+baseline+']====]\nFILTER_PATH=[=['+path+']=]\nSOURCE_DIR=[=['+(ROOT/'rime').as_posix()+']=]\n'+code).encode('utf-8')
+    legacy_dir=TemporaryDirectory()
+    legacy_tsv=Path(legacy_dir.name)/'booru.tsv'
+    with (ROOT/'rime/booru.tsv').open(encoding='utf-8',newline='') as source, legacy_tsv.open('w',encoding='utf-8',newline='') as target:
+        rows=csv.DictReader(source,delimiter='\t')
+        writer=csv.DictWriter(target,rows.fieldnames,delimiter='\t',lineterminator='\n')
+        writer.writeheader()
+        writer.writerows(row for row in rows if not row['zh'].endswith(('〔作品〕','〔作品角色〕')))
+    script=('LEGACY_DIR=[=['+legacy_tsv.parent.as_posix()+']=]\n').encode('utf-8')+script
     state=dll.luaL_newstate()
     try:
         dll.luaL_openlibs(state)
@@ -233,10 +261,12 @@ rime_api=old_api
         dll.lua_getglobal(state,b'INDEX_LOAD_SECONDS');load_seconds=dll.lua_tonumberx(state,-1,None)
         dll.lua_getglobal(state,b'INDEX_LUA_MIB');lua_mib=dll.lua_tonumberx(state,-1,None)
         dll.lua_getglobal(state,b'EXACT_MAPPINGS_CHECKED');exact_checked=int(dll.lua_tonumberx(state,-1,None))
-    finally:dll.lua_close(state)
+    finally:
+        dll.lua_close(state)
+        legacy_dir.cleanup()
     report={'status':'PASS','lua_sha256':hashlib.sha256((ROOT/'rime/lua/booru_filter.lua').read_bytes()).hexdigest(),'checks':['exact-output duplicates','alias and later-stream duplicates','query reset','first-candidate metadata','underscore/space distinctions preserved','spacing and plain modes','literal escaping','matched exact Chinese and completion suffix','segment offsets','v2 role parsing and quoted fields','slang comments with ordinary fallback definitions'],'random_draws_checked':300,'scope':'Lua mock candidates only; no Rime session, key events or real desktop typing'}
     report.update(annotations_sha256=hashlib.sha256((ROOT/'rime/booru.annotations.tsv').read_bytes()).hexdigest(),dictionary_sha256=hashlib.sha256((ROOT/'rime/booru.tsv').read_bytes()).hexdigest(),index_load_cpu_seconds=round(load_seconds,3),index_lua_mib=round(lua_mib,2),memory_scope='Lua standalone index only; not Weasel process memory or typing latency')
-    report.update(exact_mappings_compared=exact_checked,reference='v0.2.6 Lua',sampled_completion_and_fallback=True)
+    report.update(exact_mappings_compared=exact_checked,reference='v0.2.6 Lua for ordinary annotations; work annotations checked against classified rows',sampled_completion_and_fallback=True)
     target=ROOT/'validation/gpt/lua-filter-unit.json'
     target.parent.mkdir(parents=True,exist_ok=True)
     target.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')

@@ -17,11 +17,16 @@ def compiled_weights(rows):
     """
     scores = {}
     for row in rows:
+        if row['zh'].endswith(('〔作品〕', '〔作品角色〕')):
+            continue
         group = chinese_group(row['zh'])
         scores[group] = max(scores.get(group, 0), int(row['weight']))
     ordered = sorted(rows, key=lambda row: (
-        row['role'] != 'primary',
-        -scores[chinese_group(row['zh'])],
+        0 if row['zh'].endswith('〔作品〕') else
+        1 if row['zh'].endswith('〔作品角色〕') else
+        2 if row['role'] == 'primary' else 3,
+        -int(row['weight']) if row['zh'].endswith('〔作品角色〕') else
+        -scores.get(chinese_group(row['zh']), 0),
         chinese_group(row['zh']),
         -int(row['weight']),
         row['tag'], row['code'],

@@ -14,6 +14,8 @@ def write_annotations(rows,source,target):
         role=row.get('role') or ('alias' if tag.startswith('__prompt__:') else 'primary')
         text=tag.removeprefix('__prompt__:')
         records[match_key(tag,code)]=(zh,role=='primary')
+        if zh.endswith(('〔作品〕','〔作品角色〕')):
+            continue
         level=(2 if role=='primary' else 0)+(0 if '〔俗称' in zh else 1)
         priority=(level,int(row['weight']))
         if text not in labels or priority>labels[text][0]:
