@@ -13,16 +13,26 @@ local random_kinds = {['random fur color']='single', ['random single-color fur']
 -- design. These English fragments are maintained here for the offline scheme.
 local portraits = {
   ['random male portrait'] = {
-    code = 'suijinanxiang', person = 'an adult man', pronoun = 'He', outfit = 'male',
+    code = 'suijinanxiang', label = '随机男性', person = 'an adult man', pronoun = 'He', outfit = 'male',
     hair = {'short wavy hair', 'neatly side-parted hair', 'a close-cropped haircut',
       'swept-back medium-length hair'},
   },
   ['random female portrait'] = {
-    code = 'suijinvxiang', person = 'an adult woman', pronoun = 'She', outfit = 'female',
+    code = 'suijinvxiang', label = '随机女性', person = 'an adult woman', pronoun = 'She', outfit = 'female',
     hair = {'a chin-length bob', 'shoulder-length waves', 'a loose low ponytail',
       'long straight hair with a side part'},
   },
 }
+local portrait_order = {'random male portrait', 'random female portrait'}
+
+local function portrait_menu(query)
+  if #query < 4 then return false end
+  for _, tag in ipairs(portrait_order) do
+    if portraits[tag].code:sub(1, #query) == query then return true end
+  end
+  return false
+end
+
 local portrait_scenes = {
   {
     place = 'a window table in a quiet cafe',
@@ -87,9 +97,7 @@ end
 
 local function random_text(tag, env)
   local kind = random_kinds[tag]
-  local profile = portraits[tag]
-  if not kind and not profile then return tag end
-  kind = kind or tag
+  if not kind then return tag end
   local context = env.engine.context
   local query = context.input or ''
   if env.random_query ~= query then
@@ -97,9 +105,7 @@ local function random_text(tag, env)
   end
   if not env.random_values[kind] then
     local text
-    if profile then
-      text = random_portrait(profile)
-    elseif kind == 'species' then
+    if kind == 'species' then
       text = species[math.random(#species)]
     else
       local first = math.random(#colors)
@@ -134,7 +140,15 @@ function M.init(env)
   env.random_values = {}
   local context = env.engine.context
   local function clear() env.random_query, env.random_values = nil, {} end
-  env.random_commit = context.commit_notifier:connect(clear)
+  -- A grouped listener runs before the engine reads the selected text.
+  env.random_commit = context.commit_notifier:connect(function(ctx)
+    if portrait_menu(ctx.input or '') then
+      local cand = ctx:get_selected_candidate()
+      local profile = cand and portraits[cand.type]
+      if profile then cand.text = random_portrait(profile) end
+    end
+    clear()
+  end, -1)
   env.random_update = context.update_notifier:connect(function(ctx)
     if ctx.input == '' then clear() end
   end)
@@ -196,17 +210,22 @@ function M.func(input, env)
   -- Ranking lives in the native dictionary. Keep its lazy, exact-before-prefix
   -- order and remove repeated final text across the whole candidate stream.
   local seen = {}
+  local query = env.engine.context.input or ''
+  if portrait_menu(query) then
+    for _, tag in ipairs(portrait_order) do
+      yield(Candidate(tag, 0, #query, portraits[tag].label, ''))
+    end
+  end
   for cand in input:iter() do
     local label, hidden = M.comment(cand, env)
     local tag = english(cand.text)
-    local portrait = portraits[tag]
-    -- Work lists and whole prompts are available on exact input only.
-    hidden = hidden or (portrait and env.engine.context.input ~= portrait.code)
+    -- Portrait dictionary keys only make the prefixes reachable by the table.
+    hidden = hidden or portraits[tag]
     if label and not hidden then
       local text = random_text(tag, env):gsub('([\\()])', '\\%1')
       if label:find('〔待续写〕', 1, true) then
         text = text .. ' '
-      elseif not portrait and env.engine.context:get_option('booru_separator') then
+      elseif env.engine.context:get_option('booru_separator') then
         text = text .. ','
         if env.engine.context:get_option('booru_space') then text = text .. ' ' end
       end

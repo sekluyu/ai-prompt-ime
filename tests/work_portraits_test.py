@@ -6,7 +6,7 @@ import tempfile
 import os
 from pathlib import Path
 
-from engine_test import Engine, ROOT
+from engine_test import Engine, ID, I, ROOT
 
 
 def query(engine, code):
@@ -31,15 +31,22 @@ def select(engine, code, label, expected):
 
 
 def check_portraits(engine, code, person):
-    assert all('整套随机' not in item['comment'] for item in query(engine, code[:-1])[0])
     scenes, results = set(), set()
+    candidate_index = 0 if person == 'an adult man' else 1
     for attempt in range(60):
-        candidate = query(engine, code)[0][0]
-        text = candidate['text']
-        assert candidate['comment'].endswith('〔整套随机〕')
+        menu, _ = query(engine, code)
+        assert [item['text'] for item in menu[:2]] == ['随机男性', '随机女性']
+        assert not any(item['text'].startswith('An editorial photograph') for item in menu)
+        if attempt % 3 == 0:
+            assert engine.key(0xff1b) and engine.commit() is None
+            query(engine, code)
+        if attempt % 3 == 1:
+            assert engine.call('select_candidate_on_current_page', I, [ID, ID], engine.sid, candidate_index)
+        else:
+            assert engine.key(' ' if candidate_index == 0 else '2')
+        text = engine.commit()
         assert text.startswith(f'An editorial photograph of {person} with ')
         assert ', wearing ' in text and '; ' in text and text.endswith(' lens.')
-        assert engine.candidates()[0][0]['text'] == text
         scene, framing = text.split('The setting is ', 1)[1].split('Compose the shot', 1)
         location = scene.split('. ', 1)[0]
         if 'quiet cafe' in location:
@@ -50,9 +57,6 @@ def check_portraits(engine, code, person):
             assert 'linen' in text or 'cotton' in text
         scenes.add(location)
         results.add(text)
-        cancel = attempt % 2
-        assert engine.key(0xff1b if cancel else '1')
-        assert engine.commit() == (None if cancel else text)
     assert len(scenes) == 5 and len(results) > 30
     return {'draws': 60, 'distinct': len(results), 'scenes': len(scenes), 'sample': min(results)}
 
@@ -83,8 +87,13 @@ def main():
             for case in cases:
                 select(engine, *case)
             assert query(engine, 'suijidansepimao')[0][0]['text'].endswith(' fur, ')
+            for prefix in ('suij','suiji','suijin','suijinan','suijinv','suijinanxiang','suijinvxiang'):
+                menu, _ = query(engine, prefix)
+                assert menu[:2] == [{'text':'随机男性','comment':''},{'text':'随机女性','comment':''}]
+            assert all(item['text'] not in {'随机男性','随机女性'} for item in query(engine, 'sui')[0])
+            select(engine, 'suiji', '穗姬', 'suiji, ')
             portraits = {code: check_portraits(engine, code, person) for code, person in [
-                ('suijinanxiang', 'an adult man'), ('suijinvxiang', 'an adult woman')]}
+                ('suij', 'an adult man'), ('suijinan', 'an adult woman')]}
         finally:
             engine.close()
 

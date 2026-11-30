@@ -1,4 +1,4 @@
-# booru-annotations-v1	161b01824dad55977af4452e21dafd45b0cbeca29783e87f41abc4e6dcc4a1cd
+# booru-annotations-v1	12a3f1ffa0955444c16979771146b7c91c0ccc9fc636b4d1936d59e4ce2476ad
 L:!	感叹号	0
 L:!!	双重感叹号	0
 L:!?	表情符号〔合并词库〕	0
@@ -353938,6 +353938,7 @@ M:31:__prompt__:ran_(urusei_yatsura):lan	兰〔合并词库〕	0
 M:31:__prompt__:rana_(queen's_blade):kateleiya	卡特蕾娅〔合并词库〕	0
 M:31:__prompt__:rana_(queen's_blade):lana	拉娜〔合并词库〕	0
 M:31:__prompt__:rana_(queen's_blade):nvwangzhiren	拉娜〔作品角色〕	0
+M:31:__prompt__:random male portrait:suijinan	随机男像〔整套随机〕	1
 M:31:__prompt__:random male portrait:suijinanxiang	随机男像〔整套随机〕	1
 M:31:__prompt__:ranulf_(fire_emblem):cangyandeguiji	苍炎的轨迹〔合并词库〕	0
 M:31:__prompt__:ranulf_(fire_emblem):huoyanwenzhang	雷恩夫〔作品角色〕	0
@@ -364228,6 +364229,7 @@ M:33:__prompt__:rakka_(haibane_renmei):laxia	落下〔合并词库〕	0
 M:33:__prompt__:rakudai_ninja_rantarou:luodirenzheluantailang	落第忍者乱太郎〔合并词库〕	0
 M:33:__prompt__:rampart_(apex_legends):diliusaiji	第六赛季〔合并词库〕	0
 M:33:__prompt__:rampart_(apex_legends):lanbote	兰伯特〔合并词库〕	0
+M:33:__prompt__:random female portrait:suijinv	随机女像〔整套随机〕	1
 M:33:__prompt__:random female portrait:suijinvxiang	随机女像〔整套随机〕	1
 M:33:__prompt__:rat_god_(mad_rat_dead):fengkuanglaoshuzhisi	鼠神〔作品角色〕	0
 M:33:__prompt__:rat_god_(mad_rat_dead):shushen	鼠神〔e621〕	0

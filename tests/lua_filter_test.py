@@ -179,15 +179,14 @@ for i=1,100 do
   animals[text]=true;ctx.commit_notifier.fn(ctx)
 end
 assert(animals['dragon, '] or animals['wyvern, '] or animals['unicorn, '] or animals['gryphon, '])
-for _,entry in ipairs({
-  {'random male portrait','suijinanxiang','an adult man'},
-  {'random female portrait','suijinvxiang','an adult woman'},
-}) do
-  local text=random_candidate(entry[1],entry[2])
-  assert(text:find(entry[3],1,true) and text:find('The setting is ',1,true) and text:sub(-6)==' lens.')
-  assert(text==random_candidate(entry[1],entry[2]))
-  ctx.commit_notifier.fn(ctx)
-end
+ctx.input='suij'
+local labels={}
+yield=function(c) labels[#labels+1]=c end
+filter.func({iter=function() return function() end end},indexed)
+assert(#labels==2 and labels[1].text=='随机男性' and labels[2].text=='随机女性')
+ctx.get_selected_candidate=function() return labels[2] end
+ctx.commit_notifier.fn(ctx)
+assert(labels[1].text=='随机男性' and labels[2].text:find('an adult woman',1,true))
 filter.fini(indexed)
 assert(ctx.commit_notifier.disconnected and ctx.update_notifier.disconnected)
 rime_api=old_api
